@@ -19,7 +19,7 @@
       <div class="grid gap-4">
         <div class="grid gap-2">
           <Label for="verification-code-{id}">Verification Code</Label>
-          <Input id="verification-code-{id}" type="text" placeholder="Enter 6-digit code" maxlength="6" required />
+          <Input id="verification-code-{id}" type="text" placeholder="Enter 6-digit code" maxlength={6} required />
         </div>
         <Button type="submit" class="w-full">Verify Email</Button>
         <Button variant="outline" class="w-full">

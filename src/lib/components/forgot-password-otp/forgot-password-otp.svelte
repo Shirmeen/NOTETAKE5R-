@@ -19,7 +19,7 @@
       <div class="grid gap-4">
         <div class="grid gap-2">
           <Label for="reset-code-{id}">Reset Code</Label>
-          <Input id="reset-code-{id}" type="text" placeholder="Enter 6-digit code" maxlength="6" required />
+          <Input id="reset-code-{id}" type="text" placeholder="Enter 6-digit code" maxlength={6} required />
         </div>
         <Button type="submit" class="w-full" onclick={() => window.location.href = '/reset-password'}>Verify Code</Button>
         <Button variant="outline" class="w-full">
