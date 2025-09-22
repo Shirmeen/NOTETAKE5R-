@@ -6,6 +6,7 @@
   import { authClient, authHelpers, signIn } from "$lib/auth-client";
   import { goto } from "$app/navigation";
   import { page } from "$app/state";
+  import Navbar from "$lib/components/navbar/navbar.svelte";
 
   interface Props {
     id?: string;
@@ -102,14 +103,17 @@
   }
 </script>
 
-<Card.Root class="mx-auto w-full max-w-sm shadow-lg border">
-  <Card.Header class="text-center">
-    <Card.Title class="text-3xl font-bold">Welcome Back</Card.Title>
-    <Card.Description>Sign in to your account</Card.Description>
-  </Card.Header>
+<Navbar />
 
-  <Card.Content>
-    <form onsubmit={handleEmailLogin}>
+<!-- This wrapper div must be the one that occupies the full viewport space -->
+<div class="min-h-screen flex items-center justify-center bg-background p-4">
+  <Card.Root class="mx-auto w-full max-w-sm shadow-lg border">
+    <Card.Header class="text-center">
+      <Card.Title class="text-3xl font-bold">Welcome Back</Card.Title>
+      <Card.Description>Sign in to your account</Card.Description>
+    </Card.Header>
+    <Card.Content>
+      <form onsubmit={handleEmailLogin}>
       <div class="grid gap-4">
         {#if page.form?.missing}
           <div class="text-sm text-destructive bg-destructive/10 p-2 rounded">
@@ -201,10 +205,11 @@
         </Button>
       </div>
 
-      <div class="mt-6 text-center text-sm">
-        Don't have an account?
-        <a href="/signup" class="underline text-primary hover:text-primary-foreground"> Sign up </a>
-      </div>
-    </form>
-  </Card.Content>
-</Card.Root>
+        <div class="mt-6 text-center text-sm">
+          Don't have an account?
+          <a href="/signup" class="underline text-primary hover:text-primary-foreground"> Sign up </a>
+        </div>
+      </form>
+    </Card.Content>
+  </Card.Root>
+</div>

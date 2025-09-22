@@ -5,6 +5,7 @@
   import { Label } from "$lib/components/ui/label/index.js";
   import { authClient, authHelpers, signUp, signIn } from "$lib/auth-client";
   import { goto } from "$app/navigation";
+  import Navbar from "$lib/components/navbar/navbar.svelte";
 
   interface Props {
     id?: string;
@@ -85,6 +86,8 @@
     }
   }
 </script>
+
+<Navbar />
 
 <Card.Root class="mx-auto w-full max-w-sm">
   <Card.Header>
