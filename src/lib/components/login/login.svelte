@@ -48,8 +48,9 @@
           showResendOption = false;
         }
       } else {
-        // Success - redirect to dashboard or home
-        await goto("/dashboard");
+        // Success - redirect to dashboard using window.location to ensure proper session refresh
+        window.location.href = "/dashboard"; // keep this
+
       }
     } catch (error) {
       console.error("Login error:", error);
