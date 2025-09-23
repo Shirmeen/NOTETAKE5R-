@@ -4,6 +4,12 @@
 import nodemailer from 'nodemailer';
 import type { Transporter } from 'nodemailer';
 
+// Load environment variables if not already loaded
+if (!process.env.SMTP_HOST) {
+  const { config } = await import('dotenv');
+  config();
+}
+
 export interface SendEmailOptions {
   to: string;
   subject: string;
@@ -23,8 +29,17 @@ function createTransporter(): Transporter {
     return transporter;
   }
 
-  // Production configuration
-  if (process.env.NODE_ENV === 'production') {
+  // Use SMTP configuration if available, otherwise fallback to Ethereal for development
+  if (process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMTP_PASS) {
+    // Use configured SMTP (Gmail in your case)
+    console.log('📧 Configuring SMTP with:', {
+      host: process.env.SMTP_HOST,
+      port: process.env.SMTP_PORT,
+      secure: process.env.SMTP_SECURE,
+      user: process.env.SMTP_USER,
+      pass: process.env.SMTP_PASS ? '***' : 'undefined'
+    });
+    
     transporter = nodemailer.createTransport({
       host: process.env.SMTP_HOST,
       port: parseInt(process.env.SMTP_PORT || '587'),
@@ -33,15 +48,20 @@ function createTransporter(): Transporter {
         user: process.env.SMTP_USER,
         pass: process.env.SMTP_PASS,
       },
+      // Gmail-specific settings
+      tls: {
+        rejectUnauthorized: false
+      },
       // Optional: Enable connection pooling for high-volume sending
-      pool: true,
-      maxConnections: 5,
-      maxMessages: 100,
+      ...(process.env.NODE_ENV === 'production' && {
+        pool: true,
+        maxConnections: 5,
+        maxMessages: 100,
+      }),
     });
   } else {
-    // Development configuration - log to console
+    // Fallback to Ethereal Email for testing (creates test accounts automatically)
     transporter = nodemailer.createTransport({
-      // Use Ethereal Email for testing (creates test accounts automatically)
       host: 'smtp.ethereal.email',
       port: 587,
       secure: false,
@@ -64,14 +84,12 @@ export async function sendEmail(options: SendEmailOptions): Promise<void> {
     const transporter = createTransporter();
     
     // Verify SMTP configuration (optional, but recommended)
-    if (process.env.NODE_ENV === 'production') {
-      try {
-        await transporter.verify();
-        console.log('✅ SMTP server is ready to send emails');
-      } catch (verificationError) {
-        console.error('❌ SMTP verification failed:', verificationError);
-        throw new Error('Email service configuration error');
-      }
+    try {
+      await transporter.verify();
+      console.log('✅ SMTP server is ready to send emails');
+    } catch (verificationError) {
+      console.error('❌ SMTP verification failed:', verificationError);
+      throw new Error('Email service configuration error');
     }
 
     const mailOptions = {
@@ -84,16 +102,15 @@ export async function sendEmail(options: SendEmailOptions): Promise<void> {
 
     const info = await transporter.sendMail(mailOptions);
     
-    if (process.env.NODE_ENV === 'production') {
-      console.log(`✅ Email sent successfully to ${options.to}`);
-      console.log(`📧 Message ID: ${info.messageId}`);
-    } else {
-      console.log('📧 Development email sent:', {
-        to: options.to,
-        subject: options.subject,
-        messageId: info.messageId,
-        previewUrl: nodemailer.getTestMessageUrl(info), // Preview URL for Ethereal
-      });
+    console.log(`✅ Email sent successfully to ${options.to}`);
+    console.log(`📧 Message ID: ${info.messageId}`);
+    
+    // Show preview URL for Ethereal emails
+    if (process.env.SMTP_HOST === 'smtp.ethereal.email') {
+      const previewUrl = nodemailer.getTestMessageUrl(info);
+      if (previewUrl) {
+        console.log(`📧 Preview URL: ${previewUrl}`);
+      }
     }
 
   } catch (error) {
