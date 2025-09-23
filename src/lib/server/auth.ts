@@ -29,6 +29,17 @@ export const auth = betterAuth({
 		requireEmailVerification: true, // Enable email verification
 		minPasswordLength: 8,
 		maxPasswordLength: 128,
+		sendResetPassword: async ({ user, url, token }, request) => {
+			await sendEmail({
+				to: user.email,
+				subject: "Reset your password",
+				text: `Click the link to reset your password: ${url}`,
+			});
+		},
+		onPasswordReset: async ({ user }, request) => {
+			// Log successful password reset
+			console.log(`✅ Password for user ${user.email} has been reset successfully.`);
+		},
 	},
 	// Email verification configuration
 	emailVerification: {
@@ -112,6 +123,13 @@ If you didn't create an account, you can safely ignore this email.`
 		},
 		crossSubDomainCookies: {
 			enabled: false,
+		},
+	},
+	// Error handling configuration
+	onAPIError: {
+		throw: true,
+		onError: (error, ctx) => {
+			console.error("Better Auth API error:", error);
 		},
 	},
 	// Base URL for production

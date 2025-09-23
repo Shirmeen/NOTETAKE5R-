@@ -4,49 +4,15 @@
   import { Input } from "$lib/components/ui/input/index.js";
   import { Label } from "$lib/components/ui/label/index.js";
   import Navbar from "$lib/components/navbar/navbar.svelte";
+  import { enhance } from '$app/forms';
   import { goto } from "$app/navigation";
   
-  const id = $props.id();
+  let { id, token } = $props<{ id: string; token: string }>();
   let newPassword = $state("");
   let confirmPassword = $state("");
   let isLoading = $state(false);
   let message = $state("");
   let isSuccess = $state(false);
-
-  async function handleResetPassword() {
-    if (!newPassword || !confirmPassword) {
-      message = "Please fill in all fields";
-      return;
-    }
-
-    if (newPassword !== confirmPassword) {
-      message = "Passwords do not match";
-      return;
-    }
-
-    if (newPassword.length < 8) {
-      message = "Password must be at least 8 characters long";
-      return;
-    }
-
-    isLoading = true;
-    message = "";
-
-    try {
-      // Simulate API call
-      await new Promise(resolve => setTimeout(resolve, 1000));
-      message = "Password reset successfully! Redirecting to login...";
-      isSuccess = true;
-      setTimeout(() => {
-        goto('/login');
-      }, 2000);
-    } catch (error) {
-      message = "An error occurred. Please try again.";
-      isSuccess = false;
-    } finally {
-      isLoading = false;
-    }
-  }
 </script>
 
 <Navbar />
@@ -58,45 +24,69 @@
       <Card.Description>Enter your new password</Card.Description>
     </Card.Header>
     <Card.Content>
-      <div class="grid gap-4">
-        <div class="grid gap-2">
-          <Label for="new-password-{id}">New Password</Label>
-          <Input 
-            id="new-password-{id}" 
-            type="password" 
-            bind:value={newPassword}
-            required 
-            disabled={isLoading}
-            placeholder="Enter new password"
-          />
-        </div>
-        <div class="grid gap-2">
-          <Label for="confirm-new-password-{id}">Confirm New Password</Label>
-          <Input 
-            id="confirm-new-password-{id}" 
-            type="password" 
-            bind:value={confirmPassword}
-            required 
-            disabled={isLoading}
-            placeholder="Confirm new password"
-          />
-        </div>
-        
-        {#if message}
-          <div class="text-sm {isSuccess ? 'text-green-600' : 'text-red-600'}">
-            {message}
+      <form method="POST" use:enhance={() => {
+        isLoading = true;
+        message = "";
+        return async ({ result }) => {
+          isLoading = false;
+          if (result.type === 'success') {
+            const data = result.data as { message?: string; success?: boolean };
+            message = data?.message || "Password reset successfully! Redirecting to login...";
+            isSuccess = true;
+            setTimeout(() => {
+              goto('/login');
+            }, 2000);
+          } else if (result.type === 'failure') {
+            const data = result.data as { message?: string };
+            message = data?.message || "An error occurred. Please try again.";
+            isSuccess = false;
+          }
+        };
+      }}>
+        <div class="grid gap-4">
+          <!-- Hidden token field -->
+          <input type="hidden" name="token" value={token} />
+          
+          <div class="grid gap-2">
+            <Label for="new-password-{id}">New Password</Label>
+            <Input 
+              id="new-password-{id}" 
+              name="newPassword"
+              type="password" 
+              bind:value={newPassword}
+              required 
+              disabled={isLoading}
+              placeholder="Enter new password"
+            />
           </div>
-        {/if}
-        
-        <Button 
-          type="button" 
-          class="w-full" 
-          onclick={handleResetPassword}
-          disabled={isLoading}
-        >
-          {isLoading ? "Resetting..." : "Reset Password"}
-        </Button>
-      </div>
+          <div class="grid gap-2">
+            <Label for="confirm-new-password-{id}">Confirm New Password</Label>
+            <Input 
+              id="confirm-new-password-{id}" 
+              name="confirmPassword"
+              type="password" 
+              bind:value={confirmPassword}
+              required 
+              disabled={isLoading}
+              placeholder="Confirm new password"
+            />
+          </div>
+          
+          {#if message}
+            <div class="text-sm {isSuccess ? 'text-green-600' : 'text-red-600'}">
+              {message}
+            </div>
+          {/if}
+          
+          <Button 
+            type="submit" 
+            class="w-full" 
+            disabled={isLoading}
+          >
+            {isLoading ? "Resetting..." : "Reset Password"}
+          </Button>
+        </div>
+      </form>
       <div class="mt-6 text-center text-sm">
         Remember your password?
         <a href="/login" class="underline text-primary hover:text-primary-foreground"> Sign in </a>
