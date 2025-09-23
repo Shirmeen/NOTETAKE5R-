@@ -21,11 +21,25 @@
     message = "";
 
     try {
-      // Simulate API call
-      await new Promise(resolve => setTimeout(resolve, 1000));
-      message = "Password reset email sent! Check your inbox.";
-      isSuccess = true;
+      const formData = new FormData();
+      formData.append('email', email);
+
+      const response = await fetch('/forgot-password', {
+        method: 'POST',
+        body: formData
+      });
+
+      const result = await response.json();
+
+      if (response.ok && result.success) {
+        message = result.message || "Password reset email sent! Check your inbox and spam folder.";
+        isSuccess = true;
+      } else {
+        message = result.message || "An error occurred. Please try again.";
+        isSuccess = false;
+      }
     } catch (error) {
+      console.error('Password reset error:', error);
       message = "An error occurred. Please try again.";
       isSuccess = false;
     } finally {
