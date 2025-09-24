@@ -20,6 +20,16 @@ export const auth = betterAuth({
 			google: {
 				clientId: process.env.GOOGLE_CLIENT_ID,
 				clientSecret: process.env.GOOGLE_CLIENT_SECRET,
+				// Ensure redirect URI matches Google Console configuration
+				redirectURI: process.env.GOOGLE_REDIRECT_URI || "http://localhost:5173/api/auth/callback/google",
+				// Request offline access to obtain refresh_token and prompt account selection+consent
+				accessType: "offline",
+				prompt: "select_account consent",
+				// Request calendar scopes in addition to default openid/email/profile
+				scope: [
+					"https://www.googleapis.com/auth/calendar",
+					"https://www.googleapis.com/auth/calendar.events",
+				],
 			},
 		}),
 	},
@@ -124,6 +134,9 @@ If you didn't create an account, you can safely ignore this email.`
 		crossSubDomainCookies: {
 			enabled: false,
 		},
+		// Refresh token hook for Google, if needed for custom flows
+		// socialProviders.google.refreshAccessToken can be used, but
+		// we will implement Calendar token refresh in our util instead.
 	},
 	// Error handling configuration
 	onAPIError: {

@@ -36,3 +36,27 @@ npm run build
 You can preview the production build with `npm run preview`.
 
 > To deploy your app, you may need to install an [adapter](https://svelte.dev/docs/kit/adapters) for your target environment.
+
+## Google OAuth (Calendar) setup
+
+Add the following to your `.env`:
+
+```
+GOOGLE_CLIENT_ID=your-google-client-id
+GOOGLE_CLIENT_SECRET=your-google-client-secret
+GOOGLE_REDIRECT_URI=http://localhost:5173/api/auth/callback/google
+```
+
+In Google Cloud Console:
+- Enable APIs: Google Calendar API
+- OAuth consent screen: configure and publish
+- Credentials → OAuth Client (Web application):
+  - Authorized redirect URIs: `http://localhost:5173/api/auth/callback/google`
+
+Scopes requested by the app:
+- `https://www.googleapis.com/auth/calendar`
+- `https://www.googleapis.com/auth/calendar.events`
+
+Notes:
+- We request `accessType=offline` and `prompt=select_account consent` so Google issues a `refresh_token`.
+- Tokens are stored in the `account` table by `better-auth` and refreshed automatically by our server util when expired.

@@ -33,6 +33,12 @@ export const authHelpers = {
 	async signInWithGoogle() {
 		return await signIn.social({
 			provider: "google",
+			// Request calendar scopes explicitly to ensure consent
+			scopes: [
+				"https://www.googleapis.com/auth/calendar",
+				"https://www.googleapis.com/auth/calendar.events",
+			],
+			callbackURL: "/dashboard",
 		});
 	},
 

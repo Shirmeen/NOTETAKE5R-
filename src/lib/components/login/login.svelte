@@ -67,6 +67,11 @@
     try {
       const result = await signIn.social({
         provider: "google",
+        scopes: [
+          "https://www.googleapis.com/auth/calendar",
+          "https://www.googleapis.com/auth/calendar.events",
+        ],
+        callbackURL: "/dashboard",
       });
       
       if (result.error) {

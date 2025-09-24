@@ -1,6 +1,39 @@
 <script lang="ts">
   import Navbar from "$lib/components/navbar/navbar.svelte";
   import { Button } from "$lib/components/ui/button/index.js";
+  
+  type EventItem = {
+    id: string;
+    summary: string;
+    description?: string;
+    startDateTime?: string;
+    endDateTime?: string;
+    meetUrl?: string;
+    attendees: Array<{ email?: string; responseStatus?: string; displayName?: string }>;
+  };
+  
+  let events: EventItem[] = $state([]);
+  let loadingEvents = $state(false);
+  let eventsError = $state("");
+
+  async function loadEvents() {
+    loadingEvents = true;
+    eventsError = "";
+    try {
+      const res = await fetch("/api/calendar/events?maxResults=5", { credentials: "include" });
+      if (!res.ok) throw new Error(await res.text());
+      const data = await res.json();
+      events = data.events || [];
+    } catch (e) {
+      eventsError = "Failed to load calendar events";
+    } finally {
+      loadingEvents = false;
+    }
+  }
+
+  $effect(() => {
+    void loadEvents();
+  });
 </script>
 
 <Navbar />
@@ -129,61 +162,42 @@
       </div>
     </div>
 
-    <!-- Meeting Information -->
+    <!-- Meeting Information / Upcoming Events -->
     <div class="p-6">
-      <h1 class="text-2xl font-bold mb-4">Project Discussion - Sales Pitch AI</h1>
-      
-      <div class="flex items-center space-x-6 mb-4">
-        <div class="flex items-center space-x-2">
-          <div class="w-6 h-6 bg-green-500 rounded-full flex items-center justify-center">
-            <span class="text-white text-xs font-bold">H</span>
-          </div>
-          <span class="text-sm">Haris Ahmed</span>
-        </div>
-        <div class="flex items-center space-x-1 text-sm text-gray-600">
-          <span>📅</span>
-          <span>Sep 12 at 1:16 pm</span>
-        </div>
-        <div class="flex items-center space-x-1 text-sm text-gray-600">
-          <span>⏱️</span>
-          <span>11 min</span>
-        </div>
-        <div class="flex items-center space-x-1 text-sm text-gray-600">
-          <span>📷</span>
-          <span>3 screenshots</span>
-        </div>
-        <div class="flex items-center space-x-1 text-sm text-gray-600 cursor-pointer hover:text-blue-600">
-          <span>📋</span>
-          <span>copy summary</span>
-        </div>
-      </div>
+      <h1 class="text-2xl font-bold mb-4">Upcoming Google Calendar events</h1>
 
-      <div class="text-sm text-gray-600 mb-6">
-        <span class="font-medium">Shared with:</span> haris.ahmed@company.com, sarah.johnson@company.com, mike.chen@company.com
-      </div>
-
-      <!-- Content Tabs -->
-      <div class="flex items-center justify-between mb-6">
-        <div class="flex space-x-6">
-          <button class="text-blue-600 border-b-2 border-blue-600 pb-2 font-medium">Summary</button>
-          <button class="text-gray-600 hover:text-blue-600 pb-2">Transcript</button>
+      {#if loadingEvents}
+        <div class="text-sm text-gray-600">Loading events…</div>
+      {:else if eventsError}
+        <div class="text-sm text-red-600">{eventsError}</div>
+      {:else if events.length === 0}
+        <div class="text-sm text-gray-600">No upcoming events</div>
+      {:else}
+        <div class="space-y-4">
+          {#each events as ev}
+            <div class="border rounded-lg p-4">
+              <div class="flex items-center justify-between">
+                <div class="font-semibold">{ev.summary}</div>
+                {#if ev.meetUrl}
+                  <a href={ev.meetUrl} target="_blank" class="text-blue-600 hover:underline">Join</a>
+                {/if}
+              </div>
+              <div class="text-sm text-gray-600 mt-1">
+                {ev.startDateTime} – {ev.endDateTime}
+              </div>
+              {#if ev.attendees?.length}
+                <div class="text-sm text-gray-700 mt-2">
+                  <span class="font-medium">Participants:</span>
+                  {ev.attendees.map(a => a.email || a.displayName).filter(Boolean).join(", ")}
+                </div>
+              {/if}
+              {#if ev.description}
+                <div class="text-sm text-gray-700 mt-2 line-clamp-3">{ev.description}</div>
+              {/if}
+            </div>
+          {/each}
         </div>
-        
-        <div>
-          <select class="border border-gray-300 rounded px-3 py-1 text-sm">
-            <option>Template: General</option>
-          </select>
-        </div>
-      </div>
-
-      <!-- Main Content Body -->
-      <div class="flex-1 min-h-96 flex items-center justify-center">
-        <div class="text-center">
-          <Button variant="outline" class="mb-4">
-            + Add action item
-          </Button>
-        </div>
-      </div>
+      {/if}
     </div>
 
     <!-- Bottom Right Logo -->
