@@ -22,6 +22,14 @@
   
   // Dropdown state
   let showUserDropdown = $state(false);
+  
+  // Recording upload state
+  let uploadedRecordings = $state<File[]>([]);
+  let fileInputRef: HTMLInputElement;
+  
+  // Transcription state
+  let transcriptions = $state<Record<string, { text: string; status: 'pending' | 'processing' | 'completed' | 'error' }>>({});
+  let isTranscribing = $state(false);
 
   async function loadEvents() {
     loadingEvents = true;
@@ -47,6 +55,75 @@
     const { signOut } = await import("$lib/auth-client");
     await signOut();
     window.location.href = "/";
+  }
+
+  // Handle recording upload
+  function handleFileUpload(event: Event) {
+    const target = event.target as HTMLInputElement;
+    const files = target.files;
+    if (files && files.length > 0) {
+      const newRecordings = Array.from(files);
+      uploadedRecordings = [...uploadedRecordings, ...newRecordings];
+      
+      // Start transcription for each new file
+      newRecordings.forEach(file => {
+        transcribeAudio(file);
+      });
+      
+      // Reset the input
+      target.value = '';
+    }
+  }
+
+  function triggerFileUpload() {
+    fileInputRef?.click();
+  }
+
+  function removeRecording(index: number) {
+    uploadedRecordings = uploadedRecordings.filter((_, i) => i !== index);
+  }
+
+  // Transcribe audio using local Whisper server
+  async function transcribeAudio(file: File) {
+    const fileName = file.name;
+    
+    // Set status to processing
+    transcriptions[fileName] = { text: '', status: 'processing' };
+    transcriptions = { ...transcriptions };
+    
+    try {
+      const formData = new FormData();
+      formData.append('file', file);
+      
+      const response = await fetch('/api/transcribe', {
+        method: 'POST',
+        body: formData
+      });
+      
+      if (!response.ok) {
+        const errorText = await response.text();
+        console.error('Server Error Response:', errorText);
+        throw new Error(`Server Error ${response.status}: ${response.statusText}. ${errorText}`);
+      }
+      
+      const result = await response.json();
+      
+      if (result.error) {
+        throw new Error(result.error);
+      }
+      
+      // Update transcription with result
+      transcriptions[fileName] = { text: result.text, status: 'completed' };
+      transcriptions = { ...transcriptions };
+      
+    } catch (error) {
+      console.error('Transcription error:', error);
+      transcriptions[fileName] = { 
+        text: `Error: ${error instanceof Error ? error.message : 'Unknown error'}`, 
+        status: 'error' 
+      };
+      transcriptions = { ...transcriptions };
+    }
   }
 </script>
 
@@ -144,6 +221,62 @@
       </div>
     </div>
 
+    <!-- Recording Upload Section -->
+    <div class="p-4 border-t">
+      <div class="flex items-center justify-between text-xs font-semibold text-gray-600 mb-2">
+        <span>RECORDINGS</span>
+      </div>
+      
+      <!-- Upload Button -->
+      <button 
+        onclick={triggerFileUpload}
+        class="w-full flex items-center justify-center space-x-2 bg-blue-600 hover:bg-blue-700 text-white text-sm py-2 px-3 rounded-lg transition-colors mb-3"
+      >
+        <span>📹</span>
+        <span>Upload Recording</span>
+      </button>
+      
+      <!-- Hidden file input -->
+      <input 
+        bind:this={fileInputRef}
+        type="file" 
+        accept="audio/*,video/*,.mp3,.mp4,.wav,.m4a,.webm"
+        multiple
+        onchange={handleFileUpload}
+        class="hidden"
+      />
+      
+      <!-- Uploaded Recordings List -->
+      {#if uploadedRecordings.length > 0}
+        <div class="space-y-2">
+          {#each uploadedRecordings as recording, index}
+            <div class="flex items-center justify-between bg-gray-50 p-2 rounded text-xs">
+              <div class="flex items-center space-x-2 flex-1 min-w-0">
+                <span>🎵</span>
+                <span class="truncate">{recording.name}</span>
+                {#if transcriptions[recording.name]}
+                  {#if transcriptions[recording.name].status === 'processing'}
+                    <span class="text-blue-500" title="Transcribing...">⏳</span>
+                  {:else if transcriptions[recording.name].status === 'completed'}
+                    <span class="text-green-500" title="Transcribed">✅</span>
+                  {:else if transcriptions[recording.name].status === 'error'}
+                    <span class="text-red-500" title="Error">❌</span>
+                  {/if}
+                {/if}
+              </div>
+              <button 
+                onclick={() => removeRecording(index)}
+                class="text-red-500 hover:text-red-700 ml-2"
+                title="Remove recording"
+              >
+                ✕
+              </button>
+            </div>
+          {/each}
+        </div>
+      {/if}
+    </div>
+
     <!-- Channels -->
     <div class="px-4 py-2">
       <div class="flex items-center justify-between text-xs font-semibold text-gray-600 mb-2">
@@ -228,6 +361,44 @@
         </div>
       {/if}
     </div>
+
+    <!-- Transcriptions Section -->
+    {#if Object.keys(transcriptions).length > 0}
+      <div class="p-6 border-t">
+        <h2 class="text-xl font-bold mb-4">Audio Transcriptions</h2>
+        <div class="space-y-4">
+          {#each Object.entries(transcriptions) as [fileName, transcription]}
+            <div class="border rounded-lg p-4">
+              <div class="flex items-center justify-between mb-2">
+                <div class="font-semibold text-sm">{fileName}</div>
+                <div class="flex items-center space-x-2">
+                  {#if transcription.status === 'processing'}
+                    <span class="text-blue-500 text-sm">⏳ Transcribing...</span>
+                  {:else if transcription.status === 'completed'}
+                    <span class="text-green-500 text-sm">✅ Completed</span>
+                  {:else if transcription.status === 'error'}
+                    <span class="text-red-500 text-sm">❌ Error</span>
+                  {/if}
+                </div>
+              </div>
+              {#if transcription.status === 'completed'}
+                <div class="bg-gray-50 p-3 rounded text-sm leading-relaxed">
+                  {transcription.text}
+                </div>
+              {:else if transcription.status === 'error'}
+                <div class="bg-red-50 p-3 rounded text-sm text-red-700">
+                  {transcription.text}
+                </div>
+              {:else if transcription.status === 'processing'}
+                <div class="bg-blue-50 p-3 rounded text-sm text-blue-700">
+                  Processing audio transcription...
+                </div>
+              {/if}
+            </div>
+          {/each}
+        </div>
+      </div>
+    {/if}
 
     <!-- Bottom Right Logo -->
     <div class="absolute bottom-6 right-6">
