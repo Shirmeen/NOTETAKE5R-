@@ -48,6 +48,7 @@
         email,
         password,
         name,
+        callbackURL: "/dashboard",
       });
       
       if (result.error) {

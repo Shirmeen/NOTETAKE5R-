@@ -1,6 +1,7 @@
 <script lang="ts">
   import Navbar from "$lib/components/navbar/navbar.svelte";
   import { Button } from "$lib/components/ui/button/index.js";
+  import { useSession } from "$lib/auth-client";
   
   type EventItem = {
     id: string;
@@ -15,6 +16,12 @@
   let events: EventItem[] = $state([]);
   let loadingEvents = $state(false);
   let eventsError = $state("");
+  
+  // Get user session data
+  const session = useSession();
+  
+  // Dropdown state
+  let showUserDropdown = $state(false);
 
   async function loadEvents() {
     loadingEvents = true;
@@ -34,24 +41,17 @@
   $effect(() => {
     void loadEvents();
   });
+
+  // Handle logout
+  async function handleLogout() {
+    const { signOut } = await import("$lib/auth-client");
+    await signOut();
+    window.location.href = "/";
+  }
 </script>
 
 <Navbar />
 
-<!-- Top notification bar -->
-<div class="bg-gray-800 text-white px-4 py-3 flex items-center justify-between">
-  <div class="flex items-center space-x-2">
-    <div class="w-6 h-6 bg-white rounded flex items-center justify-center">
-      <span class="text-blue-600 font-bold text-xs">Z</span>
-    </div>
-    <span>Connect your Zoom account so Notetaker can join meetings you host</span>
-  </div>
-  <div class="flex items-center space-x-3">
-    <button class="text-white hover:underline">Learn more</button>
-    <Button size="sm" class="bg-blue-600 hover:bg-blue-700 text-white">Connect</Button>
-    <button class="text-white hover:text-gray-300">✕</button>
-  </div>
-</div>
 
 <div class="flex h-screen bg-gray-50">
   <!-- Left Sidebar -->
@@ -67,15 +67,51 @@
         </div>
       </div>
       
-      <div class="flex items-center space-x-2 mb-3">
+      <div class="flex items-center space-x-2 mb-3 relative">
         <div class="w-8 h-8 bg-green-500 rounded-full flex items-center justify-center">
-          <span class="text-white font-bold text-sm">S</span>
+          <span class="text-white font-bold text-sm">
+            {$session.data?.user?.name?.charAt(0)?.toUpperCase() || 'U'}
+          </span>
         </div>
-        <div>
-          <div class="font-semibold text-sm">Shirmeen Amir</div>
-          <div class="text-xs text-gray-600">shirmeen.amir@bigi...</div>
+        <div class="flex-1">
+          <div class="font-semibold text-sm">
+            {$session.data?.user?.name || 'User'}
+          </div>
+          <div class="text-xs text-gray-600">
+            {$session.data?.user?.email || 'user@example.com'}
+          </div>
         </div>
-        <span class="text-gray-400">▼</span>
+        <button 
+          class="text-gray-400 hover:text-gray-600 transition-colors"
+          onclick={() => showUserDropdown = !showUserDropdown}
+        >
+          {showUserDropdown ? '▲' : '▼'}
+        </button>
+        
+        <!-- Dropdown Menu -->
+        {#if showUserDropdown}
+          <div class="absolute top-full left-0 right-0 mt-1 bg-white border border-gray-200 rounded-lg shadow-lg z-50">
+            <div class="py-1">
+              <button 
+                class="w-full px-4 py-2 text-left text-sm text-gray-700 hover:bg-gray-100 flex items-center space-x-2"
+                onclick={() => {
+                  showUserDropdown = false;
+                  window.location.href = "/account-settings";
+                }}
+              >
+                <span>⚙️</span>
+                <span>Account Settings</span>
+              </button>
+              <button 
+                class="w-full px-4 py-2 text-left text-sm text-gray-700 hover:bg-gray-100 flex items-center space-x-2"
+                onclick={handleLogout}
+              >
+                <span>🚪</span>
+                <span>Logout</span>
+              </button>
+            </div>
+          </div>
+        {/if}
       </div>
       
       <Button size="sm" variant="outline" class="w-full">
@@ -86,16 +122,22 @@
 
     <!-- Navigation -->
     <div class="p-4 space-y-2">
-      <div class="flex items-center space-x-2 text-sm hover:bg-gray-200 p-2 rounded cursor-pointer">
+      <button 
+        class="flex items-center space-x-2 text-sm hover:bg-gray-200 p-2 rounded cursor-pointer w-full text-left"
+        onclick={() => window.location.href = "/dashboard"}
+      >
         <span>🏠</span>
         <span>Home</span>
-      </div>
-      <div class="flex items-center space-x-2 text-sm hover:bg-gray-200 p-2 rounded cursor-pointer">
+      </button>
+      <button 
+        class="flex items-center space-x-2 text-sm hover:bg-gray-200 p-2 rounded cursor-pointer w-full text-left"
+        onclick={() => window.location.href = "/chatbot"}
+      >
         <div class="w-4 h-4 bg-blue-600 rounded flex items-center justify-center">
           <span class="text-white text-xs font-bold">N</span>
         </div>
         <span>Notetaker AI Chat</span>
-      </div>
+      </button>
       <div class="flex items-center space-x-2 text-sm hover:bg-gray-200 p-2 rounded cursor-pointer">
         <span>⊞</span>
         <span>Apps & Integrations</span>
@@ -147,19 +189,6 @@
         </div>
       </div>
       
-      <div class="flex items-center space-x-3">
-        <Button variant="outline" size="sm">
-          <span class="mr-2">💬</span>
-          Post to Slack
-        </Button>
-        <Button size="sm" class="bg-blue-600 hover:bg-blue-700 text-white">
-          <span class="mr-2">👥</span>
-          Share
-        </Button>
-        <button class="p-2 hover:bg-gray-100 rounded">🔗</button>
-        <button class="p-2 hover:bg-gray-100 rounded">💎</button>
-        <button class="p-2 hover:bg-gray-100 rounded">⋯</button>
-      </div>
     </div>
 
     <!-- Meeting Information / Upcoming Events -->
